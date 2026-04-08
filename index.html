@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumenci Assistant — Claim Chart Refinement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e10;
+  --surface: #16161a;
+  --surface2: #1e1e24;
+  --surface3: #26262e;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #7c6cf0;
+  --accent2: #a89cf7;
+  --teal: #2dd4a8;
+  --coral: #f06b6b;
+  --amber: #e8a838;
+  --text: #e8e6f0;
+  --text2: #9d9ab0;
+  --text3: #5e5c70;
+  --green: #34c78a;
+  --red: #f06b6b;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r: 10px;
+  --r-sm: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* TOP BAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:52px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;}
+.logo{font-family:var(--font-display);font-weight:600;font-size:18px;color:var(--text);letter-spacing:-0.02em;display:flex;align-items:center;gap:8px;}
+.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 8px var(--accent);}
+.topbar-meta{display:flex;align-items:center;gap:12px;}
+.badge{font-family:var(--font-mono);font-size:11px;color:var(--text3);background:var(--surface3);padding:3px 8px;border-radius:20px;border:1px solid var(--border);}
+.badge.active{color:var(--teal);border-color:rgba(45,212,168,0.25);background:rgba(45,212,168,0.05);}
+.export-btn{font-family:var(--font-body);font-size:13px;font-weight:500;background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:var(--r-sm);cursor:pointer;transition:all .15s;letter-spacing:0.01em;}
+.export-btn:hover{background:var(--accent2);transform:translateY(-1px);}
+
+/* MAIN LAYOUT */
+.main{display:flex;flex:1;overflow:hidden;gap:0;}
+
+/* LEFT: CHART PANEL */
+.chart-panel{flex:1;display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden;min-width:0;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.panel-title{font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;}
+.panel-actions{display:flex;gap:8px;}
+.icon-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);padding:5px 10px;border-radius:var(--r-sm);font-size:12px;cursor:pointer;transition:all .15s;font-family:var(--font-body);}
+.icon-btn:hover{border-color:var(--border2);color:var(--text);}
+.icon-btn.undo-btn:hover{border-color:rgba(232,168,56,0.4);color:var(--amber);}
+
+/* SETUP PANEL (initial state) */
+.setup-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px;}
+.setup-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:24px;width:100%;max-width:440px;}
+.setup-card h3{font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.setup-card p{color:var(--text2);font-size:13px;margin-bottom:16px;}
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--r-sm);padding:24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface3);}
+.upload-zone:hover{border-color:var(--accent);background:rgba(124,108,240,0.05);}
+.upload-zone.has-file{border-color:var(--teal);background:rgba(45,212,168,0.05);}
+.upload-zone .file-icon{font-size:28px;margin-bottom:8px;}
+.upload-zone p{font-size:13px;color:var(--text2);}
+.upload-zone .filename{font-family:var(--font-mono);font-size:12px;color:var(--teal);margin-top:4px;}
+.system-prompt-area{width:100%;background:var(--surface3);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;color:var(--text);font-family:var(--font-mono);font-size:12px;resize:none;height:70px;outline:none;transition:border-color .15s;}
+.system-prompt-area:focus{border-color:var(--accent);}
+.start-btn{width:100%;background:var(--accent);color:#fff;border:none;padding:11px;border-radius:var(--r-sm);font-family:var(--font-body);font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:0.01em;}
+.start-btn:hover{background:var(--accent2);}
+.start-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* CLAIM TABLE */
+.chart-scroll{flex:1;overflow-y:auto;padding:16px 20px;}
+.chart-table{width:100%;border-collapse:collapse;font-size:13px;}
+.chart-table th{font-family:var(--font-mono);font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.chart-table td{padding:12px 12px;vertical-align:top;border-bottom:1px solid var(--border);color:var(--text2);line-height:1.5;font-size:13px;}
+.chart-table td:first-child{font-weight:500;color:var(--text);width:22%;font-size:12.5px;}
+.chart-table td:nth-child(2){width:38%;color:var(--text2);}
+.chart-table td:nth-child(3){width:38%;color:var(--text2);}
+.chart-table tr{transition:background .15s;cursor:pointer;}
+.chart-table tr:hover td{background:rgba(124,108,240,0.04);}
+.chart-table tr.selected td{background:rgba(124,108,240,0.08);border-left:2px solid var(--accent);}
+.chart-table tr.updated td{background:rgba(45,212,168,0.05);}
+.chart-table tr.updated td:first-child{border-left:2px solid var(--teal);}
+.chart-table tr.weak td:first-child{border-left:2px solid var(--amber);}
+.strength-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;flex-shrink:0;}
+.str-high{background:var(--green);}
+.str-med{background:var(--amber);}
+.str-low{background:var(--red);}
+.cell-label{display:flex;align-items:flex-start;gap:4px;}
+.updated-chip{display:inline-block;font-family:var(--font-mono);font-size:9px;background:rgba(45,212,168,0.15);color:var(--teal);border:1px solid rgba(45,212,168,0.25);border-radius:10px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+.pending-chip{display:inline-block;font-family:var(--font-mono);font-size:9px;background:rgba(232,168,56,0.12);color:var(--amber);border:1px solid rgba(232,168,56,0.25);border-radius:10px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+
+/* RIGHT: CHAT PANEL */
+.chat-panel{width:360px;flex-shrink:0;display:flex;flex-direction:column;background:var(--surface);overflow:hidden;}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px;}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:100%;}
+.msg-label{font-family:var(--font-mono);font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:0.06em;padding-left:2px;}
+.msg-bubble{padding:10px 14px;border-radius:var(--r);font-size:13px;line-height:1.6;white-space:pre-wrap;}
+.msg.user .msg-bubble{background:var(--accent);color:#fff;border-radius:var(--r) var(--r) 4px var(--r);align-self:flex-end;max-width:90%;}
+.msg.user .msg-label{text-align:right;color:rgba(255,255,255,0.5);}
+.msg.assistant .msg-bubble{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:4px var(--r) var(--r) var(--r);}
+.msg.system .msg-bubble{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:var(--font-mono);font-size:11px;border-radius:var(--r-sm);text-align:center;}
+.msg.assistant .msg-bubble strong{color:var(--accent2);font-weight:500;}
+.msg.assistant .msg-bubble .tag{display:inline-block;font-family:var(--font-mono);font-size:10px;background:rgba(124,108,240,0.15);color:var(--accent2);border-radius:4px;padding:1px 5px;margin-right:3px;}
+.action-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;}
+.action-btn{font-size:12px;padding:5px 12px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--surface3);color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--font-body);}
+.action-btn:hover{background:var(--surface2);color:var(--text);}
+.action-btn.accept{border-color:rgba(45,212,168,0.4);color:var(--teal);}
+.action-btn.accept:hover{background:rgba(45,212,168,0.08);}
+.action-btn.reject{border-color:rgba(240,107,107,0.35);color:var(--coral);}
+.action-btn.reject:hover{background:rgba(240,107,107,0.07);}
+.typing-indicator{display:flex;align-items:center;gap:5px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:4px var(--r) var(--r) var(--r);width:fit-content;}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:bounce .9s infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+
+.assistant-context{margin:12px 16px 0 16px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
+.assistant-context.hidden{display:none;}
+.context-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.context-label{font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
+.context-pill{font-family:var(--font-mono);font-size:10px;color:var(--accent2);background:rgba(124,108,240,0.12);border:1px solid rgba(124,108,240,0.22);padding:2px 8px;border-radius:999px;}
+.context-copy{font-size:12px;color:var(--text2);line-height:1.5;}
+.msg-bubble .mini-list{margin-top:6px;padding-left:16px;}
+.msg-bubble .mini-list li{margin:2px 0;}
+
+/* CHAT INPUT */
+.chat-input-area{padding:14px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
+.quick-prompts{display:flex;flex-wrap:wrap;gap:6px;}
+.quick-prompt{font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--text3);cursor:pointer;transition:all .15s;font-family:var(--font-body);white-space:nowrap;}
+.quick-prompt:hover{border-color:var(--accent);color:var(--accent2);background:rgba(124,108,240,0.08);}
+.input-row{display:flex;gap:8px;align-items:flex-end;}
+.chat-textarea{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r-sm);padding:9px 12px;color:var(--text);font-family:var(--font-body);font-size:13px;resize:none;height:40px;max-height:100px;outline:none;transition:border-color .15s;line-height:1.4;}
+.chat-textarea:focus{border-color:var(--accent);}
+.chat-textarea::placeholder{color:var(--text3);}
+.send-btn{background:var(--accent);border:none;color:#fff;width:36px;height:36px;border-radius:var(--r-sm);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+.send-btn:hover{background:var(--accent2);}
+.send-btn:disabled{opacity:0.3;cursor:not-allowed;}
+
+/* HISTORY DRAWER */
+.history-drawer{position:absolute;top:52px;right:360px;width:280px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:16px;z-index:100;display:none;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+.history-drawer.open{display:block;}
+.history-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.history-item:last-child{border-bottom:none;}
+.history-time{font-family:var(--font-mono);font-size:10px;color:var(--text3);white-space:nowrap;padding-top:2px;}
+.history-desc{font-size:12px;color:var(--text2);flex:1;}
+.history-undo{font-size:11px;color:var(--amber);cursor:pointer;border:1px solid rgba(232,168,56,0.3);background:transparent;border-radius:4px;padding:2px 8px;font-family:var(--font-body);}
+.history-undo:hover{background:rgba(232,168,56,0.08);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:var(--r-sm);font-size:13px;font-family:var(--font-mono);z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;}
+.toast.show{opacity:1;}
+.toast.green{border-color:rgba(45,212,168,0.4);color:var(--teal);}
+
+
+.inline-metrics{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.metric-chip{font-family:var(--font-mono);font-size:10px;padding:4px 8px;border-radius:999px;border:1px solid var(--border2);background:var(--surface3);color:var(--text2);}
+.suggestion-card{margin-top:8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:rgba(124,108,240,0.06);}
+.empty-hint{padding:14px;border:1px dashed var(--border2);border-radius:var(--r-sm);color:var(--text3);font-size:12px;}
+
+/* SCROLLBARS */
+.chart-scroll::-webkit-scrollbar{width:4px;}
+.chart-scroll::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo"><div class="logo-dot"></div>Lumenci Assistant</div>
+  <div class="topbar-meta">
+    <span class="badge" id="session-badge">No session</span>
+    <span class="badge active" id="ai-badge">AI Ready</span>
+    <button class="export-btn" onclick="exportDoc()" id="export-btn" disabled>Export .docx ↓</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" style="position:relative;">
+
+  <!-- CHART PANEL -->
+  <div class="chart-panel">
+    <div class="panel-header">
+      <span class="panel-title">Claim chart</span>
+      <div class="panel-actions">
+        <button class="icon-btn undo-btn" onclick="toggleHistory()">⟲ History</button>
+        <button class="icon-btn" onclick="resetSession()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- SETUP STATE -->
+    <div class="setup-panel" id="setup-panel">
+      <div class="setup-card">
+        <h3>Upload your documents</h3>
+        <p>Start by uploading your claim chart and product evidence docs.</p>
+        <div class="upload-zone" id="chart-zone" onclick="triggerFileInput('chart')">
+          <div class="file-icon">📋</div>
+          <p>Click to upload claim chart</p>
+          <p style="font-size:11px;color:var(--text3);margin-top:4px;">.xlsx, .docx, or paste CSV</p>
+          <div class="filename" id="chart-filename" style="display:none;"></div>
+        </div>
+      </div>
+      <div class="setup-card" style="margin-top:-8px;">
+        <h3>Product evidence docs</h3>
+        <p>Upload spec sheets, datasheets, or paste product page URLs.</p>
+        <div class="upload-zone" id="docs-zone" onclick="triggerFileInput('docs')">
+          <div class="file-icon">📄</div>
+          <p>Click to upload product docs</p>
+          <p style="font-size:11px;color:var(--text3);margin-top:4px;">PDF, URL, or plain text</p>
+          <div class="filename" id="docs-filename" style="display:none;"></div>
+        </div>
+      </div>
+      <div class="setup-card" style="margin-top:-8px;">
+        <h3>AI instructions</h3>
+        <p>Optional: set context for how the AI should analyze claims.</p>
+        <textarea class="system-prompt-area" id="sys-prompt" placeholder="e.g. Focus on direct infringement. Use ITC claim construction standards. Flag any weak evidence with confidence scores.">Focus on direct infringement analysis. Use ITC claim construction standards. Flag weak evidence. Be precise with technical terminology.</textarea>
+        <button class="start-btn" id="start-btn" onclick="startSession()" style="margin-top:12px;" disabled>Start grounded session →</button>
+        <button class="icon-btn" onclick="startDemoSession()" style="margin-top:10px;width:100%;justify-content:center;display:flex;">Load sample demo instead</button>
+        <p style="font-size:11px;color:var(--text3);margin-top:10px;">Claim chart upload is required for grounded analysis. Product docs are strongly recommended for evidence-backed suggestions.</p>
+      </div>
+    </div>
+
+    <!-- CHART STATE (hidden initially) -->
+    <div class="chart-scroll" id="chart-panel" style="display:none;">
+      <table class="chart-table" id="claim-table">
+        <thead>
+          <tr>
+            <th>Patent claim element</th>
+            <th>Accused product evidence</th>
+            <th>AI reasoning</th>
+          </tr>
+        </thead>
+        <tbody id="chart-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HISTORY DRAWER -->
+  <div class="history-drawer" id="history-drawer">
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:10px;letter-spacing:0.06em;text-transform:uppercase;">Refinement history</div>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div class="chat-panel">
+    <div class="panel-header">
+      <span class="panel-title">AI assistant</span>
+      <span class="badge active" style="font-size:10px;">claude-sonnet-4</span>
+    </div>
+    <div class="assistant-context hidden" id="assistant-context">
+      <div class="context-top">
+        <span class="context-label">Current focus</span>
+        <span class="context-pill" id="context-pill">No row selected</span>
+      </div>
+      <div class="context-copy" id="context-copy">Select a claim element to get row-specific refinement help.</div>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg system">
+        <div class="msg-bubble">This assistant is interactive in prototype mode. You can upload files, launch the sample claim chart, select any row, and ask for refinements, better evidence, legal tightening, missing-source suggestions, or exports.</div>
+      </div>
+      <div class="msg assistant">
+        <div class="msg-label">Lumenci AI</div>
+        <div class="msg-bubble"><span class="tag">TRY THIS</span> Ask: <strong>What should I refine first?</strong> or <strong>Start with the weakest row</strong>.</div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <div class="quick-prompts" id="quick-prompts" style="display:none;">
+        <button class="quick-prompt" onclick="useQuickPrompt(this)">Fix weakest row</button>
+        <button class="quick-prompt" onclick="useQuickPrompt(this)">Strengthen evidence</button>
+        <button class="quick-prompt" onclick="useQuickPrompt(this)">Add technical sources</button>
+        <button class="quick-prompt" onclick="useQuickPrompt(this)">Rewrite reasoning</button>
+        <button class="quick-prompt" onclick="useQuickPrompt(this)">That evidence is wrong</button>
+        <button class="quick-prompt" onclick="useQuickPrompt(this)">Undo last change</button>
+      </div>
+      <div class="input-row">
+        <textarea class="chat-textarea" id="chat-input" placeholder="Ask the AI to refine your chart..." onkeydown="handleKey(event)" rows="1" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<input type="file" id="chart-file-input" accept=".xlsx,.xls,.docx,.csv,.txt" style="display:none" onchange="handleFileSelect('chart', this)">
+<input type="file" id="docs-file-input" accept=".pdf,.doc,.docx,.txt,.md,.csv,.json,.xml,.html,.htm,.url" multiple style="display:none" onchange="handleFileSelect('docs', this)">
+
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+// === STATE ===
+let sessionActive = false;
+let isLoading = false;
+let uploads = {chart: false, docs: false};
+let parsedChartRows = [];
+let uploadedDocNotes = [];
+let sessionSummary = '';
+let suggestedQueue = [];
+let conversationHistory = [];
+let refinementHistory = [];
+let pendingRow = null;
+let pendingSuggestion = null;
+let pendingField = 'reasoning';
+let pendingSources = [];
+let currentSelectedRow = null;
+let uploadedFiles = {chart: [], docs: []};
+let docCorpus = [];
+let lastGroundingHits = [];
+let exportCount = 0;
+let demoMode = false;
+
+// === CLAIM CHART DATA ===
+const initialChart = [
+  {
+    id: 0,
+    element: "A temperature control device with a wireless communication module",
+    evidence: 'Acme Thermostat product page states: "WiFi-enabled smart thermostat connects to your home network"',
+    reasoning: "The Acme device has WiFi capability which satisfies the wireless communication module requirement.",
+    strength: "high",
+    updated: false
+  },
+  {
+    id: 1,
+    element: "A motion sensor for detecting occupancy",
+    evidence: 'Acme technical specifications document shows: "Built-in motion sensor detects when people are home"',
+    reasoning: "Motion sensor explicitly mentioned in specs directly maps to the claim element for occupancy detection.",
+    strength: "high",
+    updated: false
+  },
+  {
+    id: 2,
+    element: "Machine learning algorithm that learns user temperature preferences over time",
+    evidence: 'Acme marketing materials claim: "Auto-Schedule learns your preferred temperatures"',
+    reasoning: "The learning behavior described suggests ML algorithm, though technical implementation details are not disclosed. May need stronger technical evidence.",
+    strength: "low",
+    updated: false
+  }
+];
+
+let chartData = JSON.parse(JSON.stringify(initialChart));
+
+function normalizeStrength(value) {
+  return value === 'high' || value === 'med' || value === 'low' ? value : 'low';
+}
+
+function cloneChartRows(rows) {
+  return rows.map((row, index) => ({
+    id: index,
+    element: row.element || `Claim element ${index + 1}`,
+    evidence: row.evidence || 'No evidence provided yet.',
+    reasoning: row.reasoning || 'Reasoning not provided yet.',
+    strength: normalizeStrength(row.strength),
+    updated: !!row.updated
+  }));
+}
+
+// === SYSTEM PROMPT ===
+function getSystemPrompt() {
+  const userInstructions = document.getElementById('sys-prompt').value;
+  return `You are a patent infringement analysis AI assistant helping patent analysts refine claim charts.
+
+A claim chart maps patent claim elements to accused product features with evidence and legal reasoning.
+
+CONTEXT: The current claim chart has 3 elements:
+1. Temperature control device with wireless communication module — HIGH confidence (WiFi confirmed in product page)
+2. Motion sensor for detecting occupancy — HIGH confidence (specs confirm built-in motion sensor)
+3. Machine learning algorithm — LOW confidence (only marketing copy, no technical specs confirming ML implementation)
+
+YOUR ROLE:
+- Analyze analyst requests and provide specific, actionable suggestions to improve evidence or reasoning
+- When strengthening evidence: suggest specific technical documentation types they should find (FCC filings, patents, API docs, source code, teardowns)
+- When fixing reasoning: rewrite it to be more legally precise and technically grounded
+- When asked to undo: acknowledge and explain what would be reverted
+- When evidence cannot be found: ask the analyst to provide a specific URL or upload technical docs
+- Format responses clearly. Use **bold** for key terms. Keep responses focused and actionable.
+- Always reference element numbers (Element 1, 2, 3) to be precise.
+- Confidence in evidence: cite SPECIFIC sources when suggesting improvements.
+
+USER INSTRUCTIONS: ${userInstructions}
+
+IMPORTANT: When you provide a specific rewritten reasoning or new evidence text, clearly delimit it with <<<BEGIN_SUGGESTION>>> and <<<END_SUGGESTION>>> tags so the UI can extract it.
+
+Respond naturally and helpfully. Be concise but thorough.`;
+}
+
+// === FILE UPLOADS ===
+function triggerFileInput(type) {
+  const id = type === 'chart' ? 'chart-file-input' : 'docs-file-input';
+  document.getElementById(id).click();
+}
+
+async function handleFileSelect(type, input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const zone = document.getElementById(type === 'chart' ? 'chart-zone' : 'docs-zone');
+  const filename = document.getElementById(type === 'chart' ? 'chart-filename' : 'docs-filename');
+  zone.classList.add('has-file');
+  filename.style.display = 'block';
+  uploadedFiles[type] = files.map(f => f.name);
+  if (type === 'chart') {
+    filename.textContent = '✓ ' + files[0].name;
+    parseChartFile(files[0]);
+  } else {
+    const shown = files.slice(0,2).map(f => f.name).join(' + ');
+    const extra = files.length > 2 ? ` + ${files.length-2} more` : '';
+    filename.textContent = '✓ ' + shown + extra;
+    uploadedDocNotes = files.map(f => ({name:f.name, type:f.type || 'document'}));
+    showToast('Reading uploaded evidence files…', 'green');
+    await ingestEvidenceFiles(files);
+  }
+  uploads[type] = true;
+  document.getElementById('start-btn').disabled = !uploads.chart;
+  const msg = type === 'chart' ? 'Claim chart uploaded and parsed' : `Product docs uploaded${docCorpus.length ? ' and grounded' : ''}`;
+  showToast(msg, 'green');
+  if (!sessionActive) {
+    addMessage('assistant', type === 'chart'
+      ? `I detected <strong>${files[0].name}</strong>. You can start now and I'll use the uploaded chart where possible.`
+      : `I added <strong>${files.length}</strong> supporting document${files.length > 1 ? 's' : ''}. I extracted <strong>${docCorpus.length}</strong> searchable evidence snippet${docCorpus.length === 1 ? '' : 's'} so the next refinement can cite uploaded content instead of generic suggestions.`);
+  }
+}
+
+function parseChartFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const raw = String(reader.result || '').trim();
+    if (!raw) return;
+    const lines = raw.split(/\r?\n/).filter(Boolean);
+    const rows = [];
+    lines.slice(0, 12).forEach((line, idx) => {
+      const parts = line.split(/	|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.replace(/^"|"$/g, '').trim());
+      if (parts.length >= 3 && idx !== 0) {
+        rows.push({
+          id: rows.length,
+          element: parts[0] || `Claim element ${rows.length+1}`,
+          evidence: parts[1] || 'No evidence provided yet.',
+          reasoning: parts[2] || 'Reasoning not provided yet.',
+          strength: ((parts[1] || '').length > 80 && (parts[2] || '').length > 80) ? 'med' : 'low',
+          updated: false
+        });
+      }
+    });
+    if (rows.length) parsedChartRows = rows;
+  };
+  reader.readAsText(file);
+}
+
+// === SESSION START ===
+function startSession(useDemo = false) {
+  if (!useDemo && !uploads.chart) {
+    showToast('Upload a claim chart to start', 'green');
+    addMessage('assistant', `<span class="tag">UPLOAD REQUIRED</span> Please upload a claim chart first. Product docs are optional, but they make the assistant far more grounded.`);
+    return;
+  }
+  demoMode = !!useDemo;
+  sessionActive = true;
+  chartData = cloneChartRows((parsedChartRows.length && !useDemo) ? parsedChartRows : initialChart);
+  document.getElementById('setup-panel').style.display = 'none';
+  document.getElementById('chart-panel').style.display = 'flex';
+  document.getElementById('chart-panel').style.flexDirection = 'column';
+  document.getElementById('chat-input').disabled = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('quick-prompts').style.display = 'flex';
+  document.getElementById('export-btn').disabled = false;
+  document.getElementById('session-badge').textContent = demoMode ? 'Sample demo' : 'Uploaded chart';
+  document.getElementById('ai-badge').textContent = docCorpus.length ? 'Grounded mode' : (demoMode ? 'Demo mode' : 'Chart-only mode');
+  renderChart();
+  clearMessages();
+  addMessage('system', demoMode ? 'Demo session started — sample claim chart loaded' : 'Grounded session started — uploaded claim chart loaded');
+  if (!uploads.docs && !demoMode) {
+    addMessage('assistant', `<span class="tag">MISSING DOCS</span> The chart is live, but I do not yet have product evidence docs. I can still refine reasoning, but evidence suggestions will be less grounded until you upload specs, datasheets, or URLs.`);
+  }
+  const intro = buildInitialAssistantMessage();
+  addMessage('assistant', intro);
+  const weakest = getWeakestRowIndex();
+  if (weakest !== null) {
+    setAssistantContext(`Element ${weakest + 1}`, `Priority row. ${chartData[weakest].element}`);
+    addOrReplaceSystemGuide(`Focused default recommendation: <strong>Element ${weakest + 1}</strong>. Select a row or ask the assistant to refine the chart.`);
+  }
+  conversationHistory = [{
+    role: 'user',
+    content: demoMode ? 'I loaded the sample claim chart and want the assistant to refine it.' : 'I uploaded a claim chart and want the assistant to refine it.'
+  }, {
+    role: 'assistant',
+    content: intro.replace(/<[^>]+>/g, ' ')
+  }];
+}
+
+function startDemoSession() {
+  startSession(true);
+}
+
+function getWeakestRowIndex() {
+  if (!chartData.length) return null;
+  let best = 0;
+  const score = {low: 0, med: 1, high: 2};
+  chartData.forEach((row, idx) => {
+    if (score[row.strength] < score[chartData[best].strength]) best = idx;
+  });
+  return best;
+}
+
+function buildInitialAssistantMessage() {
+  const high = chartData.filter(r => r.strength === 'high').length;
+  const med = chartData.filter(r => r.strength === 'med').length;
+  const low = chartData.filter(r => r.strength === 'low').length;
+  const weakest = getWeakestRowIndex();
+  const weakText = weakest !== null ? chartData[weakest].element : 'None';
+  const docsText = docCorpus.length ? `${new Set(docCorpus.map(d => d.fileName)).size} grounded doc(s)` : (uploadedDocNotes.length ? uploadedDocNotes.map(d => d.name).slice(0,3).join(', ') : 'No support docs uploaded yet');
+  return `<span class="tag">READY</span> I loaded <strong>${chartData.length} claim elements</strong>.<div class="inline-metrics"><span class="metric-chip">HIGH ${high}</span><span class="metric-chip">MED ${med}</span><span class="metric-chip">LOW ${low}</span></div><div class="suggestion-card"><strong>Best next move:</strong> refine the weakest row first.<br><br><strong>Priority row:</strong> ${weakest !== null ? 'Element ' + (weakest+1) : 'None'} — ${weakText}<br><strong>Support docs:</strong> ${docsText}</div><br>I can now do five things that were previously weak in the prototype:<br>• ground suggestions on uploaded evidence when available<br>• replace wrong evidence with a better excerpt<br>• explain why a row is weak before proposing a fix<br>• apply accepted refinements directly into the chart with before/after diff<br>• export a real downloadable <strong>.docx</strong> refinement report`;
+}
+
+function extractElementNumber(text) {
+  const match = text.match(/element\s*(\d+)/i);
+  if (!match) return null;
+  const idx = Number(match[1]) - 1;
+  return Number.isFinite(idx) && idx >= 0 && idx < chartData.length ? idx : null;
+}
+
+function getStrengthLabel(strength) {
+  return strength === 'high' ? 'HIGH' : strength === 'med' ? 'MED' : 'LOW';
+}
+
+function getDocSourceHint() {
+  if (docCorpus.length) return Array.from(new Set(docCorpus.map(d => d.fileName))).slice(0, 3).join(', ');
+  if (!uploadedDocNotes.length) return 'No product docs uploaded yet';
+  return uploadedDocNotes.map(d => d.name).slice(0, 3).join(', ');
+}
+
+function getEvidenceType(row) {
+  const evidence = (row.evidence || '').toLowerCase();
+  if (evidence.includes('marketing') || evidence.includes('product page')) return 'marketing-led';
+  if (evidence.includes('spec') || evidence.includes('datasheet')) return 'spec-driven';
+  if (evidence.includes('teardown') || evidence.includes('firmware') || evidence.includes('log')) return 'implementation-grade';
+  return 'mixed';
+}
+
+function getPriorityActions(rowIndex) {
+  const row = chartData[rowIndex];
+  const evidenceType = getEvidenceType(row);
+  const actions = [];
+  if (evidenceType === 'marketing-led') actions.push('replace marketing copy with implementation-grade proof');
+  if ((row.reasoning || '').toLowerCase().includes('suggests') || (row.reasoning || '').toLowerCase().includes('may need')) actions.push('tighten reasoning so certainty matches the evidence');
+  if (!uploadedDocNotes.length) actions.push('upload product docs or URL so the assistant can ground suggestions better');
+  if (!actions.length) actions.push('polish wording and add one stronger corroborating source');
+  return actions;
+}
+
+function buildEvidenceSuggestion(rowIndex) {
+  const row = chartData[rowIndex];
+  const evidenceType = getEvidenceType(row);
+  if (evidenceType === 'marketing-led') {
+    return `For Element ${rowIndex + 1}, replace high-level product language with stronger proof such as firmware notes, teardown images, API traces, setup screens, patents, FCC exhibits, or engineering specifications that directly show ${row.element.toLowerCase()}.`;
+  }
+  return `For Element ${rowIndex + 1}, add one more implementation-grade source that directly maps the accused functionality to the claim language, such as a datasheet excerpt, architecture diagram, firmware note, or validated third-party teardown.`;
+}
+
+function buildReasoningSuggestion(rowIndex) {
+  const row = chartData[rowIndex];
+  const cautious = row.strength === 'low';
+  return cautious
+    ? `The current record supports a preliminary mapping for Element ${rowIndex + 1} because the cited material describes functionality consistent with "${row.element}". However, the present proof remains indirect and should be corroborated with implementation-grade documentation before asserting a stronger infringement position.`
+    : `The cited evidence for Element ${rowIndex + 1} identifies accused-product functionality that corresponds to the claimed limitation "${row.element}" and provides a grounded basis for the mapping. Adding one more technical source would further strengthen attorney review and reduce reliance on high-level product language.`;
+}
+
+function buildChartPlan() {
+  return chartData.map((row, idx) => {
+    const actions = getPriorityActions(idx).map(action => `<li>${action}</li>`).join('');
+    return `<div class="suggestion-card"><strong>Element ${idx + 1}</strong> — ${getStrengthLabel(row.strength)}<br>${row.element}<ul class="mini-list">${actions}</ul></div>`;
+  }).join('');
+}
+
+function scoreRow(row) {
+  let s = 0;
+  const evidence = (row.evidence || '').toLowerCase();
+  const reasoning = (row.reasoning || '').toLowerCase();
+  if (evidence.includes('product page') || evidence.includes('marketing')) s -= 2;
+  if (evidence.includes('spec') || evidence.includes('technical') || evidence.includes('fcc') || evidence.includes('firmware')) s += 2;
+  if (reasoning.includes('may need') || reasoning.includes('suggests')) s -= 1;
+  if (reasoning.length > 180) s += 1;
+  if (row.updated) s += 1;
+  return s;
+}
+
+function getRowSnapshot(rowIndex) {
+  const row = chartData[rowIndex];
+  return `Element ${rowIndex + 1}: ${row.element}
+Evidence: ${row.evidence}
+Reasoning: ${row.reasoning}
+Strength: ${row.strength}`;
+}
+
+function setAssistantContext(title, copy) {
+  const card = document.getElementById('assistant-context');
+  const pill = document.getElementById('context-pill');
+  const body = document.getElementById('context-copy');
+  card.classList.remove('hidden');
+  pill.textContent = title;
+  body.textContent = copy;
+}
+
+function addOrReplaceSystemGuide(message) {
+  const container = document.getElementById('chat-messages');
+  const existing = document.getElementById('assistant-guide');
+  if (existing) existing.remove();
+  const div = document.createElement('div');
+  div.className = 'msg system';
+  div.id = 'assistant-guide';
+  div.innerHTML = `<div class="msg-bubble">${message}</div>`;
+  container.prepend(div);
+}
+
+// === RENDER CHART ===
+function renderChart() {
+  const tbody = document.getElementById('chart-body');
+  tbody.innerHTML = '';
+  chartData.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    tr.dataset.id = i;
+    if (row.updated) tr.classList.add('updated');
+    if (row.strength === 'low') tr.classList.add('weak');
+    tr.onclick = () => selectRow(i);
+    tr.innerHTML = `
+      <td>
+        <div class="cell-label">
+          <span class="strength-dot str-${row.strength === 'high' ? 'high' : row.strength === 'med' ? 'med' : 'low'}"></span>
+          <span>${row.element}${row.updated ? '<span class="updated-chip">updated</span>' : ''}${row.strength === 'low' && !row.updated ? '<span class="pending-chip">weak</span>' : ''}</span>
+        </div>
+      </td>
+      <td>${row.evidence}</td>
+      <td>${row.reasoning}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function selectRow(i) {
+  currentSelectedRow = i;
+  document.querySelectorAll('.chart-table tr').forEach(r => r.classList.remove('selected'));
+  const rows = document.querySelectorAll('#chart-body tr');
+  if (rows[i]) rows[i].classList.add('selected');
+  const input = document.getElementById('chat-input');
+  const element = chartData[i];
+  input.value = `Analyze Element ${i+1}: "${element.element.substring(0,40)}..."`;
+  input.placeholder = `Ask about Element ${i+1}… strengthen evidence, rewrite reasoning, or add sources`;
+  input.focus();
+  setAssistantContext(`Element ${i+1}`, `${element.strength.toUpperCase()} confidence. ${element.element}`);
+  addOrReplaceSystemGuide(`Focused on <strong>Element ${i+1}</strong>. Ask for evidence, reasoning, missing features, or undo.`);
+}
+
+// === MESSAGES ===
+function clearMessages() {
+  document.getElementById('chat-messages').innerHTML = '';
+}
+
+function addMessage(role, content, showActions) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = role === 'user' ? 'You' : role === 'assistant' ? 'Lumenci AI' : 'System';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  const formatted = content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  bubble.innerHTML = formatted;
+  div.appendChild(label);
+  div.appendChild(bubble);
+  if (showActions) {
+    const btns = document.createElement('div');
+    btns.className = 'action-btns';
+    btns.innerHTML = `
+      <button class="action-btn accept" onclick="acceptSuggestion()">✓ Accept changes</button>
+      <button class="action-btn reject" onclick="rejectSuggestion()">✗ Reject</button>
+      <button class="action-btn" onclick="modifySuggestion()">✎ Modify</button>`;
+    div.appendChild(btns);
+  }
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typing';
+  div.innerHTML = `<div class="msg-label">Lumenci AI</div><div class="typing-indicator"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+// === SEND MESSAGE ===
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  input.value = '';
+  input.style.height = '40px';
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+  addMessage('user', text);
+  conversationHistory.push({role: 'user', content: text});
+  showTyping();
+
+  await new Promise(resolve => setTimeout(resolve, 900));
+  removeTyping();
+
+  const result = generatePrototypeResponse(text);
+  const reply = result.reply;
+  pendingSuggestion = result.suggestion || null;
+  pendingRow = result.row;
+  pendingField = result.field || 'reasoning';
+  pendingSources = result.sources || [];
+
+  conversationHistory.push({role: 'assistant', content: reply});
+
+  if (result.showUndo) {
+    addMessage('assistant', reply);
+    if (refinementHistory.length > 0) {
+      setTimeout(() => showUndoActions(), 100);
+    }
+  } else {
+    addMessage('assistant', reply, !!result.suggestion);
+  }
+
+  isLoading = false;
+  document.getElementById('send-btn').disabled = false;
+}
+
+function inferRowFromText(text) {
+  const explicit = extractElementNumber(text);
+  if (explicit !== null) return explicit;
+  const t = text.toLowerCase();
+  const keywordMatch = chartData.findIndex(row => {
+    const element = (row.element || '').toLowerCase();
+    return element && (t.includes(element.slice(0, Math.min(element.length, 18))) || element.split(/\W+/).filter(Boolean).some(token => token.length > 4 && t.includes(token)));
+  });
+  if (keywordMatch !== -1) return keywordMatch;
+  if (currentSelectedRow !== null) return currentSelectedRow;
+  return getWeakestRowIndex() ?? 0;
+}
+
+function generatePrototypeResponse(text) {
+  const t = text.toLowerCase();
+  const targetRow = inferRowFromText(text);
+  const target = chartData[targetRow];
+  const qualityScore = scoreRow(target);
+  const actions = getPriorityActions(targetRow);
+  const hits = findGroundingHits(targetRow, text);
+  const groundingBlock = renderGroundingHits(hits);
+  const lensNote = getInstructionLensNote();
+
+  if (!sessionActive && (t.includes('start') || t.includes('load') || t.includes('begin'))) {
+    startSession();
+    return { row:null, field:null, suggestion:null, sources: [], reply:`Session launched. The chart is now interactive and ready for row-level refinement.` };
+  }
+
+  if (!sessionActive) {
+    return {
+      row:null,
+      field:null,
+      suggestion:null,
+      sources: [],
+      reply:`<span class="tag">NOT STARTED</span> The assistant is live, but the chart session has not been launched yet. Click <strong>Start grounded session</strong> after uploading a claim chart, or load the sample demo to open the working prototype with editable refinements.`
+    };
+  }
+
+  if (t.includes('summarize') || t.includes('overview') || t.includes('refine chart') || t.includes('analyze full chart')) {
+    return {
+      row: targetRow,
+      field: null,
+      suggestion: null,
+      sources: hits,
+      reply: `<span class="tag">CHART PLAN</span> Here is the live refinement plan for the current chart.<div class="inline-metrics"><span class="metric-chip">Rows ${chartData.length}</span><span class="metric-chip">Grounded docs ${new Set(docCorpus.map(d => d.fileName)).size || 0}</span><span class="metric-chip">Priority Element ${getWeakestRowIndex() + 1}</span></div>${buildChartPlan()}<br><strong>Grounding docs:</strong> ${getDocSourceHint()}`
+    };
+  }
+
+  if (t.includes('what should i refine first') || t.includes('start with the weakest row') || t.includes('weakest row') || t.includes('priority')) {
+    const weakest = getWeakestRowIndex();
+    const weakHits = findGroundingHits(weakest, text);
+    return {
+      row: weakest,
+      field: 'reasoning',
+      suggestion: `${buildReasoningSuggestion(weakest)} ${lensNote}`.trim(),
+      sources: weakHits,
+      reply:`<span class="tag">PRIORITY</span> Start with <strong>Element ${weakest + 1}</strong> because it is the least defensible row right now.<div class="suggestion-card"><strong>Why this row first</strong><ul class="mini-list"><li>${getPriorityActions(weakest)[0]}</li><li>This row has the highest challenge risk in legal review</li><li>Improving it most visibly upgrades overall chart quality</li></ul></div>${renderGroundingHits(weakHits)}<br>${getRowSnapshot(weakest).split('\n').join('<br>')}<br><br><strong>Suggested rewrite</strong><br><<<<BEGIN_SUGGESTION>>>${(`${buildReasoningSuggestion(weakest)} ${lensNote}`).trim()}<<<END_SUGGESTION>>>`
+    };
+  }
+
+  if (t.includes('undo')) {
+    return {
+      row: null,
+      field: null,
+      suggestion: null,
+      sources: [],
+      showUndo: true,
+      reply: `I can help you revert the last accepted refinement.
+
+I preserve row-level history, so you can safely roll back the most recent change without resetting the entire chart.`
+    };
+  }
+
+  if (t.includes('that evidence is wrong') || t.includes('wrong evidence') || t.includes('replace evidence') || t.includes('better evidence')) {
+    const suggestion = buildReplacementEvidence(targetRow, hits);
+    return {
+      row: targetRow,
+      field: 'evidence',
+      suggestion,
+      sources: hits,
+      reply: `<span class="tag">EVIDENCE REPLACEMENT</span> You are right to challenge the current support for <strong>Element ${targetRow + 1}</strong>. I treated the prior evidence as unreliable, searched uploaded materials first, and prepared a stronger replacement.${groundingBlock}<br><strong>Replacement evidence</strong><br><<<<BEGIN_SUGGESTION>>>${suggestion}<<<END_SUGGESTION>>>`
+    };
+  }
+
+  if (t.includes('technical evidence') || t.includes('evidence') || t.includes('documentation') || t.includes('source') || t.includes('discovery') || t.includes('suggestions')) {
+    const suggestion = buildGroundedEvidenceSuggestion(targetRow, hits);
+    return {
+      row: targetRow,
+      field: 'evidence',
+      suggestion,
+      sources: hits,
+      reply: `<span class="tag">SOURCE PLAN</span> For <strong>Element ${targetRow + 1}</strong>, I improved the evidence path using uploaded content first and only falling back to next-best-source guidance when the record is thin.<div class="suggestion-card"><strong>Current evidence type:</strong> ${getEvidenceType(target)}<br><strong>Best next actions</strong><ul class="mini-list">${actions.map(action => `<li>${action}</li>`).join('')}</ul><strong>Docs in session:</strong> ${getDocSourceHint()}</div>${groundingBlock}<br><strong>Suggested evidence text</strong><br><<<<BEGIN_SUGGESTION>>>${suggestion}<<<END_SUGGESTION>>>`
+    };
+  }
+
+  if (t.includes('claim construction') || t.includes('rewrite') || t.includes('reasoning') || t.includes('tighten') || t.includes('legally')) {
+    const suggestion = `${buildReasoningSuggestion(targetRow)} ${lensNote}`.trim();
+    return {
+      row: targetRow,
+      field: 'reasoning',
+      suggestion,
+      sources: hits,
+      reply: `<span class="tag">REWRITE</span> I tightened the reasoning for <strong>Element ${targetRow + 1}</strong> so it is more precise, more defensible, and more obviously tied to your AI instructions.<div class="inline-metrics"><span class="metric-chip">Row score ${qualityScore}</span><span class="metric-chip">Confidence ${getStrengthLabel(target.strength)}</span></div>${groundingBlock}<br><strong>Suggested reasoning</strong><br><<<<BEGIN_SUGGESTION>>>${suggestion}<<<END_SUGGESTION>>>`
+    };
+  }
+
+  if (t.includes('missing feature') || t.includes('missed') || t.includes('gap')) {
+    const suggestion = `For Element ${targetRow + 1}, investigate adjacent proof signals such as setup flows, telemetry, configuration screens, historical usage behavior, or linked backend logic that would make the mapping for "${target.element}" more complete.`;
+    return {
+      row: targetRow,
+      field: 'evidence',
+      suggestion,
+      sources: hits,
+      reply: `<span class="tag">GAP FOUND</span> I see a likely proof gap for <strong>Element ${targetRow + 1}</strong>.<div class="suggestion-card"><strong>Gap diagnosis</strong><ul class="mini-list"><li>Current support does not fully show implementation depth</li><li>The row would benefit from corroborating technical proof</li><li>Adding adjacent product signals would reduce ambiguity</li></ul></div>${groundingBlock}<br><strong>Suggested add-on note</strong><br><<<<BEGIN_SUGGESTION>>>${suggestion}<<<END_SUGGESTION>>>`
+    };
+  }
+
+  if (t.includes('analyze') || t.includes('review this row')) {
+    return {
+      row: targetRow,
+      field: null,
+      suggestion: null,
+      sources: hits,
+      reply:`<span class="tag">ROW REVIEW</span> Here is the current state of <strong>Element ${targetRow + 1}</strong>.<div class="suggestion-card">${getRowSnapshot(targetRow).split('\n').join('<br>')}<br><br><strong>Why ${getStrengthLabel(target.strength)}</strong><ul class="mini-list"><li>${getEvidenceType(target) === 'marketing-led' ? 'Evidence leans on marketing or indirect product language' : 'Evidence is at least partially technical'}</li><li>${(target.reasoning || '').toLowerCase().includes('suggests') || (target.reasoning || '').toLowerCase().includes('may need') ? 'Reasoning still uses tentative language' : 'Reasoning is relatively direct'}</li><li>${hits.length ? 'Uploaded evidence provides some grounding support' : 'No matching uploaded excerpt found yet'}</li></ul></div>${groundingBlock}<br><strong>Assessment:</strong> ${getStrengthLabel(target.strength)} confidence. ${qualityScore <= 0 ? 'This row needs tighter proof and narrower reasoning.' : 'This row is directionally solid but can still be improved.'}`
+    };
+  }
+
+  if (t.includes('no evidence') || t.includes('cannot find') || t.includes("can't find")) {
+    return {
+      row: targetRow,
+      field: null,
+      suggestion: null,
+      sources: hits,
+      reply: `<span class="tag">NEEDS MORE EVIDENCE</span> I don't have enough implementation-grade support to strengthen <strong>Element ${targetRow + 1}</strong> confidently.${groundingBlock}<br><br><strong>Why this stays weak</strong><ul class="mini-list"><li>The current row leans on indirect or high-level proof</li><li>I do not see a strong implementation excerpt in uploaded evidence</li><li>Strengthening this row without more proof would risk over-claiming</li></ul><strong>Next best input from you</strong><br>• a technical spec or engineering design document<br>• a teardown report<br>• a product URL with deeper implementation detail<br>• any internal note or exhibit mentioning the accused functionality` 
+    };
+  }
+
+  const suggestion = `${buildReasoningSuggestion(targetRow)} ${lensNote}`.trim();
+  return {
+    row: targetRow,
+    field: 'reasoning',
+    suggestion,
+    sources: hits,
+    reply: `<span class="tag">NEXT STEP</span> For <strong>Element ${targetRow + 1}</strong>, the best next action is to tighten the reasoning and pair it with stronger source-backed evidence.<div class="suggestion-card"><strong>Current priority actions</strong><ul class="mini-list">${actions.map(action => `<li>${action}</li>`).join('')}</ul></div>${groundingBlock}<strong>Suggested note</strong><br><<<<BEGIN_SUGGESTION>>>${suggestion}<<<END_SUGGESTION>>>`
+  };
+}
+
+
+function tokenizeForSearch(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(token => token && token.length > 2);
+}
+
+async function ingestEvidenceFiles(files) {
+  docCorpus = [];
+  const readAsText = (file) => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => resolve('');
+    try { reader.readAsText(file); } catch (e) { resolve(''); }
+  });
+
+  for (const file of files) {
+    const raw = await readAsText(file);
+    const safeRaw = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!safeRaw) {
+      docCorpus.push({
+        fileName: file.name,
+        snippet: `Uploaded file available for grounding: ${file.name}`,
+        text: `uploaded file ${file.name}`
+      });
+      continue;
+    }
+
+    const chunks = safeRaw.match(/.{1,320}(?:\s|$)/g) || [safeRaw.slice(0, 320)];
+    chunks.slice(0, 8).forEach((chunk, idx) => {
+      const cleaned = chunk.trim();
+      if (!cleaned) return;
+      docCorpus.push({
+        fileName: file.name,
+        chunkId: idx,
+        snippet: cleaned,
+        text: cleaned.toLowerCase()
+      });
+    });
+  }
+}
+
+function findGroundingHits(rowIndex, userText) {
+  const row = chartData[rowIndex] || {};
+  const terms = new Set([
+    ...tokenizeForSearch(userText),
+    ...tokenizeForSearch(row.element),
+    ...tokenizeForSearch(row.evidence),
+    ...tokenizeForSearch(row.reasoning)
+  ]);
+
+  if (!docCorpus.length) return [];
+
+  const scored = docCorpus.map(doc => {
+    let score = 0;
+    const hay = String(doc.text || doc.snippet || '').toLowerCase();
+    terms.forEach(term => {
+      if (hay.includes(term)) score += term.length > 6 ? 3 : 2;
+    });
+    if ((row.element || '').toLowerCase().includes('machine learning') && /learn|model|schedule|preference/.test(hay)) score += 4;
+    if ((row.element || '').toLowerCase().includes('wireless') && /wifi|wireless|network|bluetooth/.test(hay)) score += 4;
+    if ((row.element || '').toLowerCase().includes('occupancy') && /motion|occupancy|presence|sensor/.test(hay)) score += 4;
+    return {...doc, score};
+  }).filter(doc => doc.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  lastGroundingHits = scored;
+  return scored;
+}
+
+function renderGroundingHits(hits) {
+  if (!hits || !hits.length) {
+    return `<div class="suggestion-card"><strong>Grounding status:</strong> No matching uploaded evidence found yet. The assistant will rely on chart context and ask for more technical proof when needed.</div>`;
+  }
+  return `<div class="suggestion-card"><strong>Grounding hits</strong><ul class="mini-list">${hits.map(hit => `<li><strong>📎 ${hit.fileName}</strong><br><span style="color:var(--text2)">Excerpt:</span> “${hit.snippet}”</li>`).join('')}</ul></div>`;
+}
+
+function getInstructionLensNote() {
+  const prompt = (document.getElementById('sys-prompt')?.value || '').trim();
+  return prompt ? `Instruction lens applied: ${prompt}` : '';
+}
+
+function buildReplacementEvidence(rowIndex, hits) {
+  const row = chartData[rowIndex];
+  if (hits && hits.length) {
+    const best = hits[0];
+    return `Source: ${best.fileName}. Excerpt: "${best.snippet}". This is a stronger replacement because it ties more directly to the accused functionality for "${row.element}" than the prior chart evidence.`;
+  }
+  return `${buildEvidenceSuggestion(rowIndex)} Please replace the current evidence rather than layering this on top of the weak source.`;
+}
+
+function buildGroundedEvidenceSuggestion(rowIndex, hits) {
+  const row = chartData[rowIndex];
+  if (hits && hits.length) {
+    const best = hits[0];
+    return `Source: ${best.fileName}. Excerpt: "${best.snippet}". Use this as the lead evidence for "${row.element}" and keep the current chart text only as secondary context if needed.`;
+  }
+  return buildEvidenceSuggestion(rowIndex);
+}
+
+// === ACCEPT/REJECT ===
+function acceptSuggestion() {
+  if (pendingRow === null || !pendingSuggestion) {
+    showToast('No pending suggestion');
+    return;
+  }
+  const rowData = chartData[pendingRow];
+  const oldValue = pendingField === 'evidence' ? rowData.evidence : rowData.reasoning;
+  const oldStrength = rowData.strength;
+  refinementHistory.push({
+    time: new Date().toLocaleTimeString(),
+    row: pendingRow,
+    field: pendingField,
+    old: oldValue,
+    oldStrength,
+    element: rowData.element.substring(0, 35) + '...'
+  });
+
+  if (pendingField === 'evidence') {
+    chartData[pendingRow].evidence = pendingSuggestion;
+    chartData[pendingRow].strength = rowData.strength === 'low' ? 'med' : 'high';
+  } else {
+    chartData[pendingRow].reasoning = pendingSuggestion;
+    chartData[pendingRow].strength = chartData[pendingRow].strength === 'low' ? 'med' : chartData[pendingRow].strength;
+  }
+
+  chartData[pendingRow].sources = pendingSources.map(source => ({fileName: source.fileName, snippet: source.snippet}));
+  chartData[pendingRow].updated = true;
+  renderChart();
+  setAssistantContext(`Element ${pendingRow + 1}`, `Applied ${pendingField} update. The row is now tracked in history and can be undone.`);
+  addOrReplaceSystemGuide(`Applied update to <strong>Element ${pendingRow + 1}</strong>. You can refine another row or export when ready.`);
+  addMessage('assistant', `✓ Applied to **Element ${pendingRow + 1}** ${pendingField}.<br><br><strong>Before</strong><br>${escapeHtml(oldValue).replace(/\n/g,'<br>')}<br><br><strong>After</strong><br>${escapeHtml(pendingSuggestion).replace(/\n/g,'<br>')}<br><br><strong>Strength change</strong>: ${oldStrength.toUpperCase()} → ${chartData[pendingRow].strength.toUpperCase()}`);
+  document.querySelectorAll('.action-btns').forEach(el => el.remove());
+  pendingSuggestion = null;
+  pendingRow = null; pendingSuggestion = null; pendingSources = []; pendingField = 'reasoning'; pendingSources = [];
+  showToast('Changes applied to chart', 'green');
+  updateHistory();
+}
+
+function rejectSuggestion() {
+  addMessage('assistant', `Understood — I did not apply the change. Tell me what was off: wrong source, weak legal reasoning, too much inference, or missing technical detail. I will revise without altering the chart.`);
+  document.querySelectorAll('.action-btns').forEach(el => el.remove());
+  pendingSuggestion = null;
+  pendingRow = null; pendingSuggestion = null;
+}
+
+function modifySuggestion() {
+  const input = document.getElementById('chat-input');
+  input.value = "Modify the suggestion. Keep the chart unchanged, and revise it to: ";
+  input.focus();
+  document.querySelectorAll('.action-btns').forEach(el => el.remove());
+  pendingSuggestion = null;
+  pendingSources = [];
+}
+
+function showUndoActions() {
+  const last = refinementHistory[refinementHistory.length - 1];
+  if (!last) return;
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.innerHTML = `<div class="msg-label">Lumenci AI</div><div class="msg-bubble">Last refinement: <strong>Element ${last.row+1}</strong> ${last.field} was updated.<br><strong>Version snapshot</strong>: v${refinementHistory.length}<br>Original: <em style="color:var(--text3)">"${escapeHtml(last.old.substring(0,80))}..."</em></div>
+  <div class="action-btns"><button class="action-btn" onclick="doUndo()" style="border-color:rgba(232,168,56,0.4);color:var(--amber)">⟲ Restore previous version</button><button class="action-btn" onclick="this.parentElement.parentElement.remove()">Keep current version</button></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function doUndo() {
+  if (!refinementHistory.length) return;
+  const last = refinementHistory.pop();
+  chartData[last.row][last.field] = last.old;
+  chartData[last.row].updated = false;
+  chartData[last.row].strength = scoreRow(chartData[last.row]) > 1 ? 'med' : 'low';
+  renderChart();
+  document.querySelectorAll('.action-btns').forEach(el => el.remove());
+  pendingSuggestion = null;
+  pendingSources = [];
+  addMessage('assistant', `↩ Reverted — Element ${last.row+1} ${last.field} restored to the prior version. The chart now reflects the previous state.`);
+  showToast('Reverted to previous version', 'green');
+  updateHistory();
+}
+
+// === HISTORY ===
+function toggleHistory() {
+  const d = document.getElementById('history-drawer');
+  d.classList.toggle('open');
+  updateHistory();
+}
+
+function updateHistory() {
+  const list = document.getElementById('history-list');
+  if (!refinementHistory.length) {
+    list.innerHTML = '<div style="color:var(--text3);font-size:12px;">No refinements yet</div>';
+    return;
+  }
+  list.innerHTML = refinementHistory.map((h, i) => `
+    <div class="history-item">
+      <div class="history-time">${h.time}</div>
+      <div class="history-desc">v${i+1} → Element ${h.row+1} ${h.field} updated</div>
+      <button class="history-undo" onclick="undoSpecific(${i})">Undo</button>
+    </div>`).join('');
+}
+
+function undoSpecific(i) {
+  const h = refinementHistory[i];
+  chartData[h.row][h.field] = h.old;
+  chartData[h.row].updated = false;
+  chartData[h.row].strength = scoreRow(chartData[h.row]) > 1 ? 'med' : 'low';
+  refinementHistory.splice(i, 1);
+  renderChart();
+  updateHistory();
+  addMessage('assistant', `↩ Reverted Element ${h.row+1} to the prior ${h.field} version.`);
+  showToast('Reverted', 'green');
+}
+
+// === QUICK PROMPTS ===
+function useQuickPrompt(btn) {
+  const input = document.getElementById('chat-input');
+  const row = currentSelectedRow !== null ? currentSelectedRow + 1 : 3;
+  const map = {
+    'Fix weakest row': `Start with the weakest row and propose the highest-impact grounded fix with before/after reasoning.`,
+    'Strengthen evidence': `For Element ${row}, what specific technical evidence should I look for to strengthen this claim? Are there FCC filings, patents, firmware docs, or API specs I should request?`,
+    'Add technical sources': `For Element ${row}, suggest what technical documentation I should request in discovery to prove this claim element.`,
+    'Rewrite reasoning': `The AI reasoning for Element ${row} is vague. Rewrite it to be more technically precise and legally defensible, addressing potential claim construction arguments.`,
+    'That evidence is wrong': `That evidence is wrong for Element ${row}. Find a better replacement from the uploaded docs and rewrite the evidence cell.`,
+    'Undo last change': 'I want to undo the last refinement that was made to the chart.'
+  };
+  input.value = map[btn.textContent] || btn.textContent;
+  input.focus();
+  sendMessage();
+}
+
+// === EXPORT ===
+function xmlEscape(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+function escapeHtml(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+async function buildDocxBlob() {
+  if (typeof JSZip === 'undefined') throw new Error('JSZip not loaded');
+  const zip = new JSZip();
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+  const para = (t) => `<w:p><w:r><w:t xml:space="preserve">${xmlEscape(t)}</w:t></w:r></w:p>`;
+  const cells = (vals) => vals.map(v => `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>${para(v)}</w:tc>`).join('');
+  const rows = [
+    `<w:tr>${cells(['Patent Claim Element','Accused Product Evidence','AI Reasoning'])}</w:tr>`,
+    ...chartData.map(row => `<w:tr>${cells([row.element, row.evidence, row.reasoning])}</w:tr>`)
+  ].join('');
+  const sourcesParas = chartData.flatMap((row, idx) => {
+    const base = [para(`Element ${idx + 1} strength: ${String(row.strength || '').toUpperCase()}`)];
+    (row.sources || []).forEach((source, j) => base.push(para(`Source ${j + 1}: ${source.fileName} — ${source.snippet}`)));
+    return base;
+  }).join('');
+  const historyParas = refinementHistory.map((item, idx) => para(`v${idx + 1}: ${item.time} — Element ${item.row + 1} ${item.field} updated`)).join('');
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" mc:Ignorable="w14 wp14">
+  <w:body>
+    ${para('Lumenci Assistant — Claim Chart Refinement Report')}
+    ${para(`Generated: ${new Date().toLocaleString()}`)}
+    ${para(`Mode: ${docCorpus.length ? 'Grounded mode' : (demoMode ? 'Demo mode' : 'Chart-only mode')}`)}
+    ${para(`Instructions: ${document.getElementById('sys-prompt').value.trim() || 'None'}`)}
+    <w:tbl>
+      <w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>
+      ${rows}
+    </w:tbl>
+    ${para('Grounding excerpts')}
+    ${sourcesParas || para('No grounding excerpts stored in the session.')}
+    ${para('Refinement history')}
+    ${historyParas || para('No refinements were accepted in this session.')}
+    <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+  </w:body>
+</w:document>`;
+  zip.file('[Content_Types].xml', contentTypes);
+  zip.folder('_rels').file('.rels', rels);
+  zip.folder('word').file('document.xml', documentXml);
+  return zip.generateAsync({type: 'blob'});
+}
+
+async function exportDoc() {
+  if (!sessionActive) {
+    showToast('Start a session before exporting');
+    return;
+  }
+  try {
+    exportCount += 1;
+    const blob = await buildDocxBlob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lumenci_refined_claim_chart_${exportCount}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast('Downloaded .docx refinement report', 'green');
+    addMessage('system', `Chart exported → lumenci_refined_claim_chart_${exportCount}.docx`);
+  } catch (error) {
+    console.error(error);
+    showToast('Export failed — unable to build .docx');
+    addMessage('assistant', `<span class="tag">EXPORT ERROR</span> I could not generate the Word file in this browser session.`);
+  }
+}
+
+// === RESET ===
+function resetSession() {
+  if (!confirm('Reset session? All refinements will be lost.')) return;
+  sessionActive = false;
+  demoMode = false;
+  uploads = {chart: false, docs: false};
+  chartData = JSON.parse(JSON.stringify(initialChart));
+  refinementHistory = [];
+  conversationHistory = [];
+  pendingRow = null; pendingSuggestion = null;
+  document.getElementById('setup-panel').style.display = 'flex';
+  document.getElementById('chart-panel').style.display = 'none';
+  document.getElementById('chat-input').disabled = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('quick-prompts').style.display = 'none';
+  document.getElementById('export-btn').disabled = true;
+  document.getElementById('session-badge').textContent = 'No session';
+  document.getElementById('ai-badge').textContent = 'AI Ready';
+  document.getElementById('start-btn').disabled = true;
+  docCorpus = [];
+  lastGroundingHits = [];
+  pendingSources = [];
+  document.getElementById('chart-zone').classList.remove('has-file');
+  document.getElementById('docs-zone').classList.remove('has-file');
+  document.getElementById('chart-filename').style.display = 'none';
+  document.getElementById('docs-filename').style.display = 'none';
+  document.getElementById('chart-file-input').value = '';
+  document.getElementById('docs-file-input').value = '';
+  uploadedFiles = {chart: [], docs: []};
+  docCorpus = [];
+  lastGroundingHits = [];
+  currentSelectedRow = null;
+  document.getElementById('history-drawer').classList.remove('open');
+  clearMessages();
+  document.getElementById('chat-input').value = '';
+  document.getElementById('chat-messages').innerHTML = '<div class="msg system"><div class="msg-bubble">Upload a claim chart to start a grounded session, or load the sample demo. Once started, you can refine evidence, tighten reasoning, undo changes, and export a .docx report.</div></div><div class="msg assistant"><div class="msg-label">Lumenci AI</div><div class="msg-bubble"><span class="tag">TRY THIS</span> Ask: <strong>What should I refine first?</strong></div></div>';
+  document.getElementById('assistant-context').classList.add('hidden');
+}
+
+// === UTILS ===
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault(); sendMessage();}
+}
+function autoResize(el) {
+  el.style.height = '40px';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => t.className = 'toast', 2200);
+}
+
+// Close history on outside click
+document.addEventListener('click', (e) => {
+  const drawer = document.getElementById('history-drawer');
+  if (drawer.classList.contains('open') && !drawer.contains(e.target) && !e.target.closest('.undo-btn')) {
+    drawer.classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
